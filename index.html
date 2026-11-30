@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests: Bibliotēka openpyxl</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --text:#1d2433; --muted:#5a6478; --line:#d7dce5;
+    --accent:#1f5fbf; --accent-dark:#174a96;
+    --ok:#1b7a3a; --ok-bg:#e7f5ec; --bad:#b3261e; --bad-bg:#fdecea; --na:#5f6368; --na-bg:#eef0f2;
+    --code-bg:#1e2330; --code-text:#e8ecf3; --code-num:#8a93a6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:17px}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
+  header.top{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px}
+  header.top h1{margin:0 0 6px;font-size:1.6rem;color:var(--accent-dark)}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);margin:6px 0 12px;font-size:.95rem}
+  .meta b{color:var(--text)}
+  .instr{background:#eef4fd;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;font-size:.95rem}
+  .instr ul{margin:6px 0 0 18px;padding:0}
+  .task{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .task.ok{border-left-color:var(--ok)} .task.bad{border-left-color:var(--bad)} .task.na{border-left-color:var(--na)}
+  .task-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+  .num{font-weight:700;font-size:1.05rem}
+  .tag{font-size:.78rem;padding:3px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .solo1{background:#e3f0ff;color:#0b4a8f} .solo2{background:#e6f6ea;color:#1c6b33}
+  .solo3{background:#fff1dc;color:#8a4b00} .solo4{background:#f3e8ff;color:#5b2a94}
+  .tip{background:#eceff3;color:#3c4556}
+  .status{margin-left:auto;font-weight:700;font-size:.92rem;padding:3px 10px;border-radius:6px}
+  .status.ok{background:var(--ok-bg);color:var(--ok)} .status.bad{background:var(--bad-bg);color:var(--bad)} .status.na{background:var(--na-bg);color:var(--na)}
+  .q{margin:6px 0 10px}
+  code.in{font-family:Consolas,"Courier New",monospace;background:#eef1f6;padding:1px 5px;border-radius:4px;font-size:.92em}
+  pre.code{background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:12px 0;overflow-x:auto;margin:8px 0 12px;font-size:.9rem}
+  pre.code code{font-family:Consolas,"Courier New",monospace;display:block}
+  .ln{display:block;padding:0 14px 0 0;white-space:pre}
+  .ln .n{display:inline-block;width:2.6em;text-align:right;padding-right:12px;margin-right:10px;color:var(--code-num);border-right:1px solid #3a4152;user-select:none}
+  table.sheet{border-collapse:collapse;margin:6px 0 12px;font-size:.9rem;background:#fff}
+  table.sheet th,table.sheet td{border:1px solid #b9c0cc;padding:3px 10px;text-align:left}
+  table.sheet th{background:#e9edf3;color:#3c4556;font-weight:600;text-align:center}
+  .sheet-cap{font-size:.85rem;color:var(--muted);margin-top:4px}
+  .tbl-wrap{overflow-x:auto}
+  fieldset{border:0;margin:0;padding:0}
+  legend{position:absolute;left:-9999px}
+  .opt{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .opt:hover{border-color:var(--accent)}
+  .opt input{margin-top:5px;width:18px;height:18px;flex:none}
+  .opt.disabled{cursor:default;opacity:.95}
+  .opt.correct{border-color:var(--ok);background:var(--ok-bg)}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+  label.fl{display:block;font-weight:600;margin-bottom:4px;font-size:.92rem}
+  input.txt,textarea.txt{width:100%;font-size:1rem;padding:9px 11px;border:1px solid #9aa3b2;border-radius:8px;font-family:Consolas,"Courier New",monospace}
+  textarea.txt{min-height:96px;resize:vertical}
+  input.txt:focus,textarea.txt:focus,.opt input:focus{outline:3px solid #9cc0f5;outline-offset:1px}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:4px}
+  .fb{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:.95rem}
+  .fb.show{display:block}
+  .fb p{margin:4px 0}
+  .fb .lbl{font-weight:700}
+  .fb pre{background:#f1f3f7;padding:6px 10px;border-radius:6px;margin:4px 0;white-space:pre-wrap;font-family:Consolas,"Courier New",monospace}
+  .expl{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
+  .expl table{border-collapse:collapse;margin:8px 0;font-size:.88rem}
+  .expl th,.expl td{border:1px solid #c4cad5;padding:3px 8px;text-align:left}
+  .expl th{background:#e9edf3}
+  .whywrong{background:var(--bad-bg);border-radius:6px;padding:6px 10px;margin-top:6px}
+  .actions{text-align:center;margin:22px 0}
+  button{font-size:1.05rem;font-weight:700;padding:12px 28px;border-radius:10px;border:0;cursor:pointer}
+  #btnCheck{background:var(--accent);color:#fff} #btnCheck:hover{background:var(--accent-dark)}
+  #btnRetry{background:#fff;color:var(--accent-dark);border:2px solid var(--accent)}
+  button:focus{outline:3px solid #9cc0f5;outline-offset:2px}
+  .qrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+  .qcheck{font-size:.95rem;padding:9px 18px;background:var(--accent);color:#fff;border-radius:8px}
+  .qcheck:hover{background:var(--accent-dark)}
+  .qhint{color:var(--bad);font-weight:600;font-size:.92rem}
+  #progress{margin:0 0 10px}
+  .stud{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:18px}
+  .stud h2{margin:0 0 10px;font-size:1.15rem;color:var(--accent-dark)}
+  .studgrid{display:grid;grid-template-columns:1fr 1fr 160px;gap:12px;margin-bottom:8px}
+  input.txt.plain{font-family:inherit}
+  .studline{font-size:1rem;margin:0}
+  .send{margin-top:14px;padding:10px 14px;border-radius:8px;font-weight:600}
+  .send.wait{background:#eef4fd;color:var(--accent-dark)} .send.ok{background:var(--ok-bg);color:var(--ok)} .send.bad{background:var(--bad-bg);color:var(--bad)}
+  .send button{font-size:.9rem;padding:7px 14px;margin:8px 8px 0 0;background:#fff;color:var(--accent-dark);border:2px solid var(--accent)}
+  #printSheet{display:none}
+  .pdfbtn{margin-top:12px;background:var(--accent);color:#fff;font-size:.95rem;padding:9px 18px;border-radius:8px}
+  @media print{
+    @page{size:A4;margin:16mm}
+    body{background:#fff;font-size:12pt}
+    .wrap{display:none !important}
+    #printSheet{display:block !important;color:#000;font-family:Arial,sans-serif}
+    #printSheet h1{font-size:18pt;margin:0 0 4px}
+    #printSheet .who{font-size:14pt;margin:0 0 2px}
+    #printSheet .sub{margin:0 0 12px;color:#333}
+    #printSheet table{border-collapse:collapse;width:100%;font-size:11pt}
+    #printSheet th,#printSheet td{border:1px solid #000;padding:4px 8px;text-align:left}
+    #printSheet th{background:#e6e6e6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #printSheet td.c,#printSheet th.c{text-align:center}
+    #printSheet tfoot td{font-weight:bold}
+  }
+  @media (max-width:640px){.studgrid{grid-template-columns:1fr}}
+  button[disabled]{background:#9aa3b2;cursor:not-allowed}
+  #summary,#reminders{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:16px}
+  #summary h2,#reminders h2{margin-top:0;color:var(--accent-dark)}
+  .score{font-size:2rem;font-weight:800;margin:4px 0}
+  .bar{height:14px;background:#e3e7ee;border-radius:999px;overflow:hidden;margin:6px 0 14px}
+  .bar span{display:block;height:100%;background:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid2 table{width:100%;border-collapse:collapse;font-size:.95rem}
+  .grid2 th,.grid2 td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+  .grid2 td.r{text-align:right;font-weight:600}
+  .verdict{background:#eef4fd;border-radius:8px;padding:10px 14px;margin-top:12px}
+  .rem{border-left:4px solid #e0a100;background:#fffaf0;padding:10px 14px;border-radius:6px;margin-bottom:12px}
+  .rem h3{margin:0 0 4px;font-size:1.05rem}
+  .rem .refs{font-size:.88rem;color:var(--muted)}
+  .rem pre{background:var(--code-bg);color:var(--code-text);padding:8px 12px;border-radius:6px;overflow-x:auto;font-family:Consolas,"Courier New",monospace;font-size:.88rem}
+  .congrats{border-left:4px solid var(--ok);background:var(--ok-bg);padding:12px 14px;border-radius:6px}
+  @media (max-width:640px){
+    body{font-size:16px} .wrap{padding:10px} .task{padding:14px} .grid2{grid-template-columns:1fr}
+    .status{margin-left:0} header.top h1{font-size:1.3rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Tests: Bibliotēka openpyxl</h1>
+    <div class="meta">
+      <span>Tēma: <b>Python rīks darbam ar Excel izklājlapām (openpyxl)</b></span>
+      <span>Uzdevumi: <b id="mCount"></b></span>
+      <span>Maks. punkti: <b id="mMax"></b></span>
+    </div>
+    <div class="instr">
+      <b>Instrukcija.</b>
+      <ul>
+        <li>Vispirms ieraksti savu vārdu, uzvārdu un klasi un nospied <b>„Sākt testu”</b>.</li>
+        <li>Izlasi katru uzdevumu un atbildi: izvēlies vienu variantu vai ieraksti īsu atbildi.</li>
+        <li>Par katru pilnīgi pareizu atbildi saņemsi 1 punktu. Daļējus punktus nepiešķir.</li>
+        <li>Uzdevumi ir sakārtoti no vienkāršākā līdz sarežģītākajam (SOLO līmeņi).</li>
+        <li>Pēc katra uzdevuma nospied <b>„Pārbaudīt atbildi”</b>. Tu uzreiz redzēsi, vai atbilde ir pareiza, un skaidrojumu. Pēc pārbaudes atbildi mainīt vairs nevar.</li>
+        <li>Kad visi uzdevumi ir pārbaudīti, lapas beigās parādīsies kopsavilkums, un rezultāts automātiski tiks nosūtīts skolotājai. To var atvērt arī ar pogu <b>„Pabeigt testu un skatīt rezultātu”</b>.</li>
+      </ul>
+    </div>
+  </header>
+
+  <section id="student" class="stud" aria-labelledby="studTitle">
+    <h2 id="studTitle">Skolēna dati</h2>
+    <div class="studgrid">
+      <div><label class="fl" for="stVards">Vārds</label><input class="txt plain" id="stVards" type="text" autocomplete="given-name" required></div>
+      <div><label class="fl" for="stUzvards">Uzvārds</label><input class="txt plain" id="stUzvards" type="text" autocomplete="family-name" required></div>
+      <div><label class="fl" for="stKlase">Klase</label><input class="txt plain" id="stKlase" type="text" placeholder="piem., 10.b" required></div>
+    </div>
+    <p class="qhint" id="studHint" role="status"></p>
+    <button id="btnStart" type="button" class="qcheck">Sākt testu</button>
+  </section>
+
+  <div id="testBody" style="display:none">
+  <main id="tasks" aria-label="Testa uzdevumi"></main>
+
+  <div class="actions">
+    <p id="progress" class="hint" aria-live="polite"></p>
+    <button id="btnCheck" type="button">Pabeigt testu un skatīt rezultātu</button>
+  </div>
+
+  <section id="summary" aria-live="polite" tabindex="-1"></section>
+  <section id="reminders"></section>
+
+  <div class="actions" id="retryBox" style="display:none">
+    <button id="btnRetry" type="button">Mēģināt vēlreiz</button>
+  </div>
+  </div>
+</div>
+
+<div id="printSheet" aria-hidden="true"></div>
+
+<script>
+/* =====================================================================
+   UZDEVUMU DATI
+   Lai pievienotu vai labotu uzdevumu, rediģē masīvu UZDEVUMI.
+   Lauki:
+     id          – unikāls numurs
+     apraksts    – īss uzdevuma apraksts (rādās PDF rezultātu tabulā)
+     solo        – 1 Unistrukturālais, 2 Multistrukturālais, 3 Relāciju, 4 Paplašinātais abstraktais
+     tips        – "izvele" | "isa" | "kods"
+     atbilde     – tikai tipam "kods": "izvele" vai "isa" (kā skolēns atbild)
+     apaksTema   – atslēga no objekta APAKSTEMAS
+     jautajums   – jautājuma teksts (drīkst HTML)
+     kods        – koda fragments (parasts teksts, < > & tiek aizvietoti automātiski)
+     tabula      – true, ja jārāda Excel faila "atzimes.xlsx" dati
+     varianti    – [{teksts, pareizs:true|false, kapecNe:"kāpēc šis ir nepareizs"}]
+     pienemamasAtbildes – visi pieņemamie atbilžu varianti īsai atbildei
+     vairakasRindas – true, ja atbilde ir vairāku rindu izvade (salīdzina rindu pa rindai)
+     regjutigs   – true, ja lielajiem/mazajiem burtiem ir nozīme (piem., koda izvadē)
+     bezAtstarpem – true, ja salīdzinot jāignorē visas atstarpes
+     skaidrojums – skaidrojums (drīkst HTML, piem., izsekošanas tabula)
+   ===================================================================== */
+
+/* Skolotājas e-pasts, uz kuru tiek sūtīti rezultāti (caur bezmaksas pakalpojumu FormSubmit). */
+const SKOLOTAJA_EPASTS = "tlukjanova78@gmail.com";
+
+const SOLO_NOSAUKUMI = {1:"Unistrukturālais",2:"Multistrukturālais",3:"Relāciju",4:"Paplašinātais abstraktais"};
+const TIPU_NOSAUKUMI = {izvele:"Atbilžu varianti",isa:"Īsa atbilde",kods:"Koda analīze"};
+
+const TABULA = {
+  nosaukums: "Fails „atzimes.xlsx”, darblapa „Atzīmes”",
+  dati: [
+    ["Vārds","Matemātika","Informātika"],
+    ["Anna","8","9"],
+    ["Jānis","6","7"],
+    ["Līga","10","8"],
+    ["Pēteris","5","9"]
+  ]
+};
+
+const APAKSTEMAS = {
+  pamati: {
+    nosaukums: "Kas ir openpyxl",
+    teksts: "openpyxl ir Python bibliotēka, ar kuru var lasīt, rakstīt un modificēt Excel 2010+ failus (.xlsx, .xlsm, .xltx, .xltm). Bibliotēku instalē ar komandu <code class=\"in\">pip install openpyxl</code>. Ar to var arī formatēt šūnas, strādāt ar formulām, darblapām, attēliem un diagrammām.",
+    piemers: "pip install openpyxl"
+  },
+  hierarhija: {
+    nosaukums: "Workbook, Worksheet, Cell",
+    teksts: "Workbook ir darbgrāmata jeb viss Excel fails. Tā satur vienu vai vairākas darblapas (Worksheet). Darblapā ir šūnas (Cell), ko identificē ar kolonnas burtu un rindas numuru, piem., A1. Hierarhija: Workbook → Worksheet → Cell.",
+    piemers: ""
+  },
+  atversana: {
+    nosaukums: "Darbgrāmatas atvēršana, saglabāšana un aizvēršana",
+    teksts: "Esošu failu atver ar <code class=\"in\">load_workbook(\"fails.xlsx\")</code>, jaunu darbgrāmatu izveido ar <code class=\"in\">Workbook()</code>. Parametrs <code class=\"in\">data_only=True</code> ielādē tikai datus bez formatējuma (ātrāk), <code class=\"in\">data_only=False</code> saglabā formulas. Saglabā ar <code class=\"in\">wb.save(...)</code>, ieteicams ar citu nosaukumu, un vienmēr aizver ar <code class=\"in\">wb.close()</code>.",
+    piemers: "from openpyxl import load_workbook\nwb = load_workbook(\"fails.xlsx\")\n# ... darbs ar datiem ...\nwb.save(\"jauns_fails.xlsx\")\nwb.close()"
+  },
+  darblapas: {
+    nosaukums: "Darblapu pārvaldība",
+    teksts: "Darblapu var iegūt kā aktīvo (<code class=\"in\">wb.active</code>), pēc nosaukuma (<code class=\"in\">wb[\"Dati\"]</code>) vai pēc indeksa (<code class=\"in\">wb.worksheets[0]</code>, 0 = pirmā). <code class=\"in\">wb.sheetnames</code> ir nosaukumu saraksts (teksti, nevis lapas). <code class=\"in\">create_sheet(\"Nosaukums\")</code> pievieno lapu beigās, bet <code class=\"in\">create_sheet(\"Nosaukums\", 0)</code> ievieto norādītajā pozīcijā. Pārdēvē ar <code class=\"in\">ws.title = ...</code>.",
+    piemers: "ws = wb.create_sheet(\"Pirmā\", 0)   # sākumā\nws.title = \"Jauns nosaukums\"\nprint(wb.sheetnames)"
+  },
+  sunas: {
+    nosaukums: "Šūnu piekļuve un īpašības",
+    teksts: "<code class=\"in\">ws[\"A1\"]</code> atgriež šūnas objektu, bet vērtību iegūst ar <code class=\"in\">.value</code>. <code class=\"in\">ws.cell(row=2, column=3)</code> ir šūna C2: rindas un kolonnas numurē no 1, un kolonna 1 = A. Šūnai ir īpašības <code class=\"in\">row</code>, <code class=\"in\">column</code> (skaitlis), <code class=\"in\">column_letter</code> (burts) un <code class=\"in\">coordinate</code> (adrese). <code class=\"in\">ws[\"A1\"]</code> ir ērtāks, ja adrese zināma, bet <code class=\"in\">ws.cell(row, column)</code> ir ērtāks ciklos.",
+    piemers: "c = ws.cell(row=2, column=3)\nprint(c.coordinate)      # C2\nprint(c.row, c.column)   # 2 3\nprint(c.column_letter)   # C"
+  },
+  iteracija: {
+    nosaukums: "Diapazoni un iterācija",
+    teksts: "<code class=\"in\">ws[\"A1:C3\"]</code> atgriež šūnas pa rindām: 3 rindas × 3 kolonnas = 9 šūnas. <code class=\"in\">ws.iter_rows(min_row=2, max_row=5)</code> dod rindas no 2. līdz 5. (ieskaitot), un <code class=\"in\">row[0]</code> ir pirmā šūna rindā. <code class=\"in\">ws.rows</code> iet pa visām rindām, <code class=\"in\">ws.columns</code> pa visām kolonnām; kolonnā <code class=\"in\">col[0]</code> ir tās augšējā šūna.",
+    piemers: "for row in ws.iter_rows(min_row=2, max_row=5):\n    print(row[0].value)"
+  },
+  maxrow: {
+    nosaukums: "max_row un max_column",
+    teksts: "<code class=\"in\">ws.max_row</code> ir pēdējās aizpildītās rindas numurs, <code class=\"in\">ws.max_column</code> pēdējās aizpildītās kolonnas numurs. Tie ir noderīgi, ja datu apjoms nav zināms iepriekš: programma strādās arī tad, ja tabulai pievienos jaunas rindas. Ar <code class=\"in\">range(2, ws.max_row + 1)</code> apstrādā visas datu rindas, jo <code class=\"in\">range</code> beigu vērtību neietver.",
+    piemers: "for r in range(2, ws.max_row + 1):\n    print(ws.cell(row=r, column=1).value)"
+  }
+};
+
+const UZDEVUMI = [
+  /* ---------- SOLO 1: Unistrukturālais ---------- */
+  {
+    id:1, apraksts:"Kam paredzēta bibliotēka openpyxl", solo:1, tips:"izvele", apaksTema:"pamati",
+    jautajums:"Kādu failu apstrādei ir paredzēta bibliotēka <code class=\"in\">openpyxl</code>?",
+    varianti:[
+      {teksts:"Excel 2010+ failu (.xlsx, .xlsm, .xltx, .xltm) lasīšanai, rakstīšanai un modificēšanai", pareizs:true},
+      {teksts:"Word dokumentu (.docx) lasīšanai un rediģēšanai", kapecNe:"Nosaukumā ir „pyxl” (Python + Excel). Word dokumenti nav openpyxl formāti."},
+      {teksts:"Tikai veco Excel 97–2003 (.xls) failu lasīšanai", kapecNe:"Materiālā teikts, ka openpyxl strādā ar Excel 2010+ formātiem, un tā var arī rakstīt, ne tikai lasīt."},
+      {teksts:"Tikai Excel failu atvēršanai lasīšanai, bez iespējas tos mainīt", kapecNe:"openpyxl ļauj arī rakstīt un modificēt šūnu vērtības, formatēt šūnas un pārvaldīt darblapas."}
+    ],
+    skaidrojums:"openpyxl ir Python bibliotēka, kas dod iespēju <b>lasīt, rakstīt un modificēt</b> Excel 2010+ failus formātos .xlsx, .xlsm, .xltx un .xltm. Tāpēc der tikai variants, kurā minēti visi trīs darbības veidi un pareizie formāti."
+  },
+  {
+    id:2, apraksts:"Darblapas nosaukums (Worksheet)", solo:1, tips:"isa", apaksTema:"hierarhija",
+    jautajums:"Kā openpyxl terminoloģijā (angliski) sauc vienu lapu darbgrāmatā, piemēram, „Sheet1”?",
+    pienemamasAtbildes:["Worksheet","work sheet","darblapa"],
+    skaidrojums:"Hierarhija ir: <b>Workbook</b> (darbgrāmata, viss fails) → <b>Worksheet</b> (darblapa, piem., „Sheet1”) → <b>Cell</b> (šūna, piem., A1). Viena lapa ir Worksheet jeb darblapa."
+  },
+  {
+    id:3, apraksts:"Šūnas A1 vērtības iegūšana", solo:1, tips:"izvele", apaksTema:"sunas",
+    jautajums:"Ar kuru izteiksmi var iegūt šūnas A1 <b>vērtību</b>?",
+    varianti:[
+      {teksts:"<code class=\"in\">ws[\"A1\"].value</code>", pareizs:true},
+      {teksts:"<code class=\"in\">ws[\"A1\"]</code>", kapecNe:"<code class=\"in\">ws[\"A1\"]</code> atgriež šūnas <b>objektu</b>, nevis vērtību. Vērtību iegūst ar <code class=\"in\">.value</code>."},
+      {teksts:"<code class=\"in\">ws.cell(\"A1\").value</code>", kapecNe:"Metodei <code class=\"in\">cell</code> norāda rindas un kolonnas numurus: <code class=\"in\">ws.cell(row=1, column=1)</code>, nevis adresi."},
+      {teksts:"<code class=\"in\">ws.value(\"A1\")</code>", kapecNe:"Darblapai nav metodes <code class=\"in\">value</code>. <code class=\"in\">value</code> ir šūnas īpašība."}
+    ],
+    skaidrojums:"<code class=\"in\">ws[\"A1\"]</code> ir šūnas objekts, un <code class=\"in\">.value</code> ir tās vērtība. Līdzvērtīgs pieraksts būtu <code class=\"in\">ws.cell(row=1, column=1).value</code>."
+  },
+  {
+    id:4, apraksts:"Funkcija esoša faila atvēršanai", solo:1, tips:"isa", apaksTema:"atversana",
+    jautajums:"Kā sauc openpyxl funkciju, ar kuru atver <b>jau esošu</b> Excel failu? (Ieraksti tikai funkcijas nosaukumu.)",
+    pienemamasAtbildes:["load_workbook","load_workbook()","openpyxl.load_workbook","openpyxl.load_workbook()"],
+    bezAtstarpem:true,
+    skaidrojums:"Esošu darbgrāmatu atver ar <code class=\"in\">load_workbook(\"fails.xlsx\")</code>. Turpretī <code class=\"in\">Workbook()</code> izveido <b>jaunu</b> darbgrāmatu ar vienu tukšu lapu."
+  },
+
+  /* ---------- SOLO 2: Multistrukturālais ---------- */
+  {
+    id:5, apraksts:"Šūnas C4 īpašības row, column, column_letter", solo:2, tips:"izvele", apaksTema:"sunas",
+    jautajums:"Dota šūna <code class=\"in\">cell = ws[\"C4\"]</code>. Kādas būs vērtības <code class=\"in\">cell.row</code>, <code class=\"in\">cell.column</code> un <code class=\"in\">cell.column_letter</code> (šādā secībā)?",
+    varianti:[
+      {teksts:"<code class=\"in\">4</code>, <code class=\"in\">3</code>, <code class=\"in\">C</code>", pareizs:true},
+      {teksts:"<code class=\"in\">3</code>, <code class=\"in\">4</code>, <code class=\"in\">C</code>", kapecNe:"Sajaukta rinda un kolonna. Adresē C4 burts C ir kolonna (3.), skaitlis 4 ir rinda."},
+      {teksts:"<code class=\"in\">4</code>, <code class=\"in\">C</code>, <code class=\"in\">3</code>", kapecNe:"<code class=\"in\">column</code> ir kolonnas <b>numurs</b> (3), bet <code class=\"in\">column_letter</code> ir <b>burts</b> (C)."},
+      {teksts:"<code class=\"in\">4</code>, <code class=\"in\">3</code>, <code class=\"in\">C4</code>", kapecNe:"„C4” ir šūnas adrese, ko dod <code class=\"in\">coordinate</code>. <code class=\"in\">column_letter</code> dod tikai burtu „C”."}
+    ],
+    skaidrojums:"Adresē C4: rinda = 4, kolonna C ir trešā kolonna (A=1, B=2, C=3). <code class=\"in\">row</code> → 4, <code class=\"in\">column</code> → 3 (skaitlis), <code class=\"in\">column_letter</code> → \"C\" (burts)."
+  },
+  {
+    id:6, apraksts:"ws.cell(row, column) adrese", solo:2, tips:"kods", atbilde:"isa", apaksTema:"sunas",
+    jautajums:"Ko izvadīs programma?",
+    kods:"from openpyxl import Workbook\n\nwb = Workbook()\nws = wb.active\nc = ws.cell(row=2, column=3)\nprint(c.coordinate)",
+    pienemamasAtbildes:["C2"], regjutigs:true,
+    skaidrojums:"<code class=\"in\">ws.cell(row=2, column=3)</code> ir 2. rinda un 3. kolonna. 3. kolonna ir C, tāpēc adrese (<code class=\"in\">coordinate</code>) ir <b>C2</b>. Bieža kļūda ir rakstīt „B3”, sajaucot rindu ar kolonnu.<table><tr><th>Rinda</th><th>Darbība</th><th>Rezultāts</th></tr><tr><td>3</td><td>Workbook()</td><td>jauna darbgrāmata</td></tr><tr><td>4</td><td>wb.active</td><td>aktīvā lapa</td></tr><tr><td>5</td><td>cell(row=2, column=3)</td><td>šūna C2</td></tr><tr><td>6</td><td>print(c.coordinate)</td><td>C2</td></tr></table>"
+  },
+  {
+    id:7, apraksts:"Darblapu izveide un secība (create_sheet)", solo:2, tips:"kods", atbilde:"izvele", apaksTema:"darblapas",
+    jautajums:"Ko izvadīs programma 9. rindā?",
+    kods:"from openpyxl import Workbook\n\nwb = Workbook()\nws = wb.active\nws.title = \"Sākums\"\nwb.create_sheet(\"Dati\")\nwb.create_sheet(\"Pirmā\", 0)\nwb.create_sheet(\"Otrā\", 1)\nprint(wb.sheetnames)",
+    varianti:[
+      {teksts:"<code class=\"in\">['Pirmā', 'Otrā', 'Sākums', 'Dati']</code>", pareizs:true},
+      {teksts:"<code class=\"in\">['Sākums', 'Dati', 'Pirmā', 'Otrā']</code>", kapecNe:"Tā būtu, ja indeksu neņemtu vērā. Otrais parametrs (0 vai 1) norāda pozīciju, kur lapu ievietot."},
+      {teksts:"<code class=\"in\">['Otrā', 'Pirmā', 'Sākums', 'Dati']</code>", kapecNe:"„Otrā” tiek ievietota pozīcijā 1, t.i., <b>aiz</b> „Pirmā” (kas ir pozīcijā 0)."},
+      {teksts:"<code class=\"in\">['Pirmā', 'Otrā', 'Dati']</code>", kapecNe:"<code class=\"in\">ws.title = \"Sākums\"</code> lapu tikai pārdēvē, nevis izdzēš. Lapa „Sākums” paliek sarakstā."}
+    ],
+    skaidrojums:"<code class=\"in\">create_sheet(\"Nosaukums\")</code> pievieno lapu beigās, bet <code class=\"in\">create_sheet(\"Nosaukums\", indekss)</code> ievieto norādītajā pozīcijā (0 = sākumā).<table><tr><th>Rinda</th><th>wb.sheetnames pēc rindas</th></tr><tr><td>5</td><td>['Sākums']</td></tr><tr><td>6</td><td>['Sākums', 'Dati']</td></tr><tr><td>7</td><td>['Pirmā', 'Sākums', 'Dati']</td></tr><tr><td>8</td><td>['Pirmā', 'Otrā', 'Sākums', 'Dati']</td></tr></table>"
+  },
+  {
+    id:8, apraksts:"Rindu cikls ar iter_rows", solo:2, tips:"kods", atbilde:"isa", apaksTema:"iteracija", tabula:true, vairakasRindas:true, regjutigs:true,
+    jautajums:"Fails „atzimes.xlsx” satur augstāk redzamos datus. Ko izvadīs programma? (Katru izvades rindu raksti jaunā rindā.)",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb[\"Atzīmes\"]\nfor row in ws.iter_rows(min_row=2, max_row=4):\n    print(row[0].value)\nwb.close()",
+    pienemamasAtbildes:["Anna\nJānis\nLīga"],
+    skaidrojums:"<code class=\"in\">iter_rows(min_row=2, max_row=4)</code> dod rindas 2, 3 un 4 (ieskaitot abas robežas). <code class=\"in\">row[0]</code> ir pirmā šūna rindā, t.i., kolonna A.<table><tr><th>Iterācija</th><th>Rinda</th><th>row[0]</th><th>Izvade</th></tr><tr><td>1</td><td>2</td><td>A2</td><td>Anna</td></tr><tr><td>2</td><td>3</td><td>A3</td><td>Jānis</td></tr><tr><td>3</td><td>4</td><td>A4</td><td>Līga</td></tr></table>"
+  },
+  {
+    id:9, apraksts:"Šūnu skaits diapazonā B2:D5", solo:2, tips:"isa", apaksTema:"iteracija",
+    jautajums:"Cik šūnu satur diapazons <code class=\"in\">ws[\"B2:D5\"]</code>? (Ieraksti skaitli.)",
+    pienemamasAtbildes:["12","divpadsmit"],
+    skaidrojums:"Diapazons B2:D5 aptver kolonnas B, C, D (3 kolonnas) un rindas 2, 3, 4, 5 (4 rindas). 3 × 4 = <b>12</b> šūnas. Bieža kļūda ir rēķināt 5 − 2 = 3 rindas, aizmirstot, ka abas robežas ir iekļautas."
+  },
+
+  /* ---------- SOLO 3: Relāciju ---------- */
+  {
+    id:10, apraksts:"Kāpēc ws.cell ir ērtāks ciklos", solo:3, tips:"izvele", apaksTema:"sunas",
+    jautajums:"Materiālā teikts: <i>„ws[\"A1\"] – ērtāk, ja zināma adrese; ws.cell(row, column) – ērtāk ciklos.”</i> Kāpēc <code class=\"in\">ws.cell(row, column)</code> ir ērtāks ciklos?",
+    varianti:[
+      {teksts:"Jo rinda un kolonna ir skaitļi, ko var tieši ņemt no cikla mainīgā, bet adrese „A1” ir teksts ar burtu un skaitli.", pareizs:true},
+      {teksts:"Jo <code class=\"in\">ws.cell</code> atgriež vērtību uzreiz, un <code class=\"in\">.value</code> nav jāraksta.", kapecNe:"Arī <code class=\"in\">ws.cell(...)</code> atgriež šūnas objektu. Vērtībai joprojām vajag <code class=\"in\">.value</code>."},
+      {teksts:"Jo <code class=\"in\">ws[\"A1\"]</code> vienā programmā drīkst izmantot tikai vienu reizi.", kapecNe:"Tāda ierobežojuma nav. <code class=\"in\">ws[\"A1\"]</code> var lietot cik reizes vajag."},
+      {teksts:"Jo <code class=\"in\">ws.cell</code> nolasa tikai datus bez formatējuma, tāpēc strādā ātrāk.", kapecNe:"Datus bez formatējuma ielādē parametrs <code class=\"in\">data_only=True</code> funkcijā <code class=\"in\">load_workbook</code>, nevis <code class=\"in\">ws.cell</code>."}
+    ],
+    skaidrojums:"Ciklā mainīgais parasti ir skaitlis (piem., <code class=\"in\">r = 2, 3, 4…</code>). To var tieši ielikt <code class=\"in\">ws.cell(row=r, column=1)</code>. Ar adresi vajadzētu katru reizi salikt tekstu, piem., „A” + skaitlis, kas ir neērtāk, it īpaši, ja mainās arī kolonna."
+  },
+  {
+    id:11, apraksts:"Cikla robežas ar max_row", solo:3, tips:"kods", atbilde:"izvele", apaksTema:"maxrow", tabula:true,
+    jautajums:"Programma saskaita visas matemātikas atzīmes (izvade: 29). Kāpēc 5. rindā cikls sākas ar 2 un beidzas ar <code class=\"in\">ws.max_row + 1</code>?",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb[\"Atzīmes\"]\nsumma = 0\nfor r in range(2, ws.max_row + 1):\n    summa = summa + ws.cell(row=r, column=2).value\nprint(summa)\nwb.close()",
+    varianti:[
+      {teksts:"1. rindā ir virsraksti (teksts), ko nevar saskaitīt; <code class=\"in\">range</code> beigu vērtību neietver, tāpēc +1 vajag, lai apstrādātu arī pēdējo rindu.", pareizs:true},
+      {teksts:"Rindas openpyxl numurē no 0, tāpēc 2 patiesībā ir trešā rinda; +1 vajag, jo <code class=\"in\">max_row</code> skaita no 0.", kapecNe:"Rindas numurē no 1 (A1 ir <code class=\"in\">row=1, column=1</code>), un <code class=\"in\">max_row</code> ir pēdējās aizpildītās rindas numurs."},
+      {teksts:"1. rinda ir tukša; +1 vajag, jo <code class=\"in\">max_row</code> rāda priekšpēdējo aizpildīto rindu.", kapecNe:"1. rindā ir virsraksti, nevis tukšums. <code class=\"in\">max_row</code> ir tieši pēdējā aizpildītā rinda (šeit 5)."},
+      {teksts:"Sākums ar 2 un +1 nav obligāti; ar <code class=\"in\">range(1, ws.max_row)</code> rezultāts būtu tāds pats.", kapecNe:"Tad 1. rindā tiktu pieskaitīts teksts „Matemātika” (kļūda), un pēdējā rinda (Pēteris, 5) netiktu apstrādāta."}
+    ],
+    skaidrojums:"<code class=\"in\">ws.max_row</code> = 5, tāpēc <code class=\"in\">range(2, 6)</code> dod r = 2, 3, 4, 5.<table><tr><th>r</th><th>B šūna</th><th>summa</th></tr><tr><td>2</td><td>8</td><td>8</td></tr><tr><td>3</td><td>6</td><td>14</td></tr><tr><td>4</td><td>10</td><td>24</td></tr><tr><td>5</td><td>5</td><td>29</td></tr></table>Sākums ar 2 izlaiž virsrakstu rindu, un +1 nodrošina, ka arī 5. rinda tiek apstrādāta."
+  },
+  {
+    id:12, apraksts:"Kļūda rindu numerācijā", solo:3, tips:"kods", atbilde:"izvele", apaksTema:"sunas",
+    jautajums:"Programmai vajadzētu izvadīt visas kolonnas A vērtības, bet tā beidzas ar kļūdu. Kur ir kļūdas cēlonis?",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb.active\nfor r in range(0, ws.max_row):\n    print(ws.cell(row=r, column=1).value)\nwb.close()",
+    varianti:[
+      {teksts:"5. rindā: <code class=\"in\">range</code> sākas ar 0, bet rindas numurē no 1 (rindas 0 nav), turklāt pēdējā rinda netiktu apstrādāta.", pareizs:true},
+      {teksts:"4. rindā: pēc <code class=\"in\">load_workbook</code> nevar izmantot <code class=\"in\">wb.active</code>.", kapecNe:"<code class=\"in\">wb.active</code> dod aktīvo darblapu jebkurā darbgrāmatā, arī atvērtā ar <code class=\"in\">load_workbook</code>."},
+      {teksts:"6. rindā: <code class=\"in\">column=1</code> ir kolonna B, jo kolonnas numurē no 0.", kapecNe:"Kolonnas numurē no 1: <code class=\"in\">column=1</code> ir A (piem., <code class=\"in\">ws.cell(row=1, column=1)</code> ir A1)."},
+      {teksts:"3. rindā: faila nosaukumu jāraksta bez paplašinājuma .xlsx.", kapecNe:"Materiāla piemēros faila nosaukums vienmēr ir ar paplašinājumu: <code class=\"in\">load_workbook(\"fails.xlsx\")</code>."}
+    ],
+    skaidrojums:"openpyxl rindas un kolonnas numurē <b>no 1</b> (A1 = row=1, column=1). Pirmajā iterācijā r = 0, un <code class=\"in\">ws.cell(row=0, ...)</code> izraisa kļūdu (ValueError). Turklāt <code class=\"in\">range(0, 5)</code> beidzas pie 4, tāpēc 5. rinda netiktu izvadīta. Pareizi: <code class=\"in\">range(1, ws.max_row + 1)</code>."
+  },
+  {
+    id:13, apraksts:"Darblapas iegūšana pēc nosaukuma", solo:3, tips:"isa", apaksTema:"darblapas",
+    jautajums:"Darbgrāmatā ir lapas <code class=\"in\">['Atskaite', 'Dati']</code>, un lietotājs var mainīt gan aktīvo lapu, gan lapu secību. Uzraksti izteiksmi, kas <b>vienmēr</b> iegūst darblapu „Dati” (darbgrāmatas mainīgais ir <code class=\"in\">wb</code>).",
+    pienemamasAtbildes:["wb[\"Dati\"]","ws=wb[\"Dati\"]","ws = wb[\"Dati\"]"],
+    bezAtstarpem:true, regjutigs:true,
+    skaidrojums:"Pēc nosaukuma <code class=\"in\">wb[\"Dati\"]</code> lapa tiek atrasta vienmēr. <code class=\"in\">wb.active</code> ir atkarīgs no tā, kura lapa ir aktīva, bet <code class=\"in\">wb.worksheets[1]</code> no lapu secības. <code class=\"in\">wb.sheetnames[1]</code> dod tikai nosaukumu (tekstu), nevis lapu. Der arī apostrofi: <code class=\"in\">wb['Dati']</code>."
+  },
+  {
+    id:14, apraksts:"Kolonnu cikls ar ws.columns", solo:3, tips:"kods", atbilde:"isa", apaksTema:"iteracija", tabula:true, vairakasRindas:true, regjutigs:true,
+    jautajums:"Ko izvadīs programma? (Katru izvades rindu raksti jaunā rindā.)",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb[\"Atzīmes\"]\nfor col in ws.columns:\n    print(col[0].value)\nwb.close()",
+    pienemamasAtbildes:["Vārds\nMatemātika\nInformātika"],
+    skaidrojums:"<code class=\"in\">ws.columns</code> iet pa <b>kolonnām</b> (A, B, C), un katra <code class=\"in\">col</code> ir visas kolonnas šūnas no augšas uz leju. <code class=\"in\">col[0]</code> ir kolonnas augšējā šūna, t.i., 1. rindas virsraksts. Ja būtu <code class=\"in\">ws.rows</code>, <code class=\"in\">row[0]</code> dotu vārdus no kolonnas A.<table><tr><th>col</th><th>col[0]</th><th>Izvade</th></tr><tr><td>A</td><td>A1</td><td>Vārds</td></tr><tr><td>B</td><td>B1</td><td>Matemātika</td></tr><tr><td>C</td><td>C1</td><td>Informātika</td></tr></table>"
+  },
+
+  /* ---------- SOLO 4: Paplašinātais abstraktais ---------- */
+  {
+    id:15, apraksts:"Programmas vispārināšana ar max_row", solo:4, tips:"kods", atbilde:"izvele", apaksTema:"maxrow", tabula:true,
+    jautajums:"Skolotāja tabulai pievienos jaunus skolēnus (6., 7. … rindā). Kā jāmaina 5. rinda, lai programma <b>vienmēr</b> izvadītu visus skolēnus un viņu matemātikas atzīmes, neatkarīgi no skolēnu skaita, un neizvadītu neko lieku?",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb[\"Atzīmes\"]\nfor row in ws.iter_rows(min_row=2, max_row=4):\n    print(row[0].value, row[1].value)\nwb.close()",
+    varianti:[
+      {teksts:"<code class=\"in\">for row in ws.iter_rows(min_row=2, max_row=ws.max_row):</code>", pareizs:true},
+      {teksts:"<code class=\"in\">for row in ws.iter_rows(min_row=2, max_row=6):</code>", kapecNe:"Skaitlis 6 der tikai vienam gadījumam. Pievienojot vēl skolēnus, viņi netiktu izvadīti."},
+      {teksts:"<code class=\"in\">for row in ws.iter_rows(min_row=2, max_row=ws.max_row + 1):</code>", kapecNe:"<code class=\"in\">iter_rows</code> ietver arī <code class=\"in\">max_row</code> rindu, tāpēc +1 nav vajadzīgs. Tiktu apstrādāta lieka tukša rinda un izvadīts „None None”."},
+      {teksts:"<code class=\"in\">for row in ws.iter_rows(min_row=1, max_row=ws.max_column):</code>", kapecNe:"<code class=\"in\">max_column</code> ir kolonnu skaits (3), nevis rindu skaits. Turklāt <code class=\"in\">min_row=1</code> izvadītu arī virsrakstus."}
+    ],
+    skaidrojums:"<code class=\"in\">ws.max_row</code> vienmēr ir pēdējās aizpildītās rindas numurs, tāpēc programma pielāgojas jebkuram datu apjomam. Atšķirībā no <code class=\"in\">range</code>, <code class=\"in\">iter_rows</code> <code class=\"in\">max_row</code> rindu <b>ietver</b>, tāpēc +1 nevajag. Pašreizējiem datiem (max_row = 5) izvade būtu: Anna 8, Jānis 6, Līga 10, Pēteris 5."
+  },
+  {
+    id:16, apraksts:"Saglabāšanas un aizvēršanas uzlabojums", solo:4, tips:"kods", atbilde:"izvele", apaksTema:"atversana",
+    jautajums:"Skolēns uzrakstīja programmu, kas pārdēvē darblapu. Programma strādā, bet kurš uzlabojums vislabāk atbilst materiālā dotajiem ieteikumiem?",
+    kods:"from openpyxl import load_workbook\n\nwb = load_workbook(\"atzimes.xlsx\")\nws = wb[\"Atzīmes\"]\nws.title = \"Atzīmes 2026\"\nwb.save(\"atzimes.xlsx\")",
+    varianti:[
+      {teksts:"Saglabāt ar citu nosaukumu, piem., <code class=\"in\">wb.save(\"atzimes_jauns.xlsx\")</code>, un beigās pievienot <code class=\"in\">wb.close()</code>.", pareizs:true},
+      {teksts:"Lapu pārdēvēt nevar: jāizveido jauna lapa ar <code class=\"in\">wb.create_sheet(\"Atzīmes 2026\")</code> un jāizdzēš vecā.", kapecNe:"Pārdēvēt var: <code class=\"in\">ws.title = \"Jauns nosaukums\"</code> ir tieši materiālā dotais veids. Jauna lapa būtu tukša, un dati pazustu."},
+      {teksts:"Failu jāatver ar <code class=\"in\">data_only=True</code>, citādi saglabāšana nedarbosies.", kapecNe:"<code class=\"in\">data_only</code> nosaka, vai lasa datus bez formatējuma vai formulas. Tas nav saistīts ar saglabāšanas iespēju."},
+      {teksts:"<code class=\"in\">ws.title</code> vietā jāraksta <code class=\"in\">ws.name = \"Atzīmes 2026\"</code>.", kapecNe:"Darblapas nosaukumu openpyxl glabā īpašībā <code class=\"in\">title</code> (piem., <code class=\"in\">print(ws.title)</code>), tāpēc 5. rinda jau ir pareiza."}
+    ],
+    skaidrojums:"Materiāla ieteikumi: <b>„Saglabā failus ar citu nosaukumu!”</b> (lai kļūdas gadījumā oriģināls netiktu sabojāts) un <b>„Vienmēr aizver failus ar wb.close()!”</b> (lai atbrīvotu atmiņu). Skolēna kods pārraksta oriģinālo failu un to neaizver, tāpēc šie divi labojumi ir labākais uzlabojums."
+  }
+];
+
+/* =====================================================================
+   LAPAS LOĢIKA (parasti nav jāmaina)
+   ===================================================================== */
+const VERTEJUMI = [
+  {no:90, teksts:"Izcili! Tu ļoti labi pārzini openpyxl pamatus un proti tos lietot jaunās situācijās."},
+  {no:75, teksts:"Ļoti labi! Pamati ir apgūti. Apskati atgādinājumus zemāk, lai noslīpētu pēdējās nianses."},
+  {no:50, teksts:"Labs sākums! Daļa tēmas jau ir skaidra. Pārlasi atgādinājumus un izmēģini piemērus Python vidē."},
+  {no:0,  teksts:"Neuztraucies, šī ir jauna tēma. Izlasi atgādinājumus, palaid koda piemērus pats un mēģini vēlreiz. Tev noteikti izdosies!"}
+];
+const PADZILINAJUMS = "Izmēģini pats: uzraksti programmu, kas ar <code class=\"in\">ws.max_row</code> un ciklu aprēķina katra skolēna vidējo atzīmi no faila „atzimes.xlsx”. Oficiālajā dokumentācijā (openpyxl.readthedocs.io, sadaļa „Styles”) apskati, kā formatēt šūnas.";
+
+let checked = false;
+let order = {}; // id -> sajaukto variantu secība
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function answerMode(u){return u.tips==="kods"?(u.atbilde||"isa"):u.tips;}
+function stripTags(h){const d=document.createElement("div");d.innerHTML=h;return d.textContent;}
+
+function codeHTML(code){
+  return '<pre class="code" aria-label="Koda fragments"><code>'+
+    code.split("\n").map((l,i)=>'<span class="ln"><span class="n">'+(i+1)+'</span>'+esc(l)+'</span>').join("")+
+    '</code></pre>';
+}
+function tableHTML(){
+  const cols=["","A","B","C"];
+  let h='<div class="tbl-wrap"><table class="sheet"><caption class="sheet-cap">'+esc(TABULA.nosaukums)+'</caption><thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join("")+'</tr></thead><tbody>';
+  TABULA.dati.forEach((r,i)=>{h+='<tr><th scope="row">'+(i+1)+'</th>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>';});
+  return h+'</tbody></table></div>';
+}
+
+function render(){
+  checked=false; results={}; answers={};
+  const box=document.getElementById("tasks"); box.innerHTML="";
+  const list=UZDEVUMI.slice().sort((a,b)=>a.solo-b.solo);
+  list.forEach((u,idx)=>{
+    u._nr=idx+1;
+    const mode=answerMode(u);
+    let h='<article class="task" id="task-'+u.id+'" aria-labelledby="q-'+u.id+'">';
+    h+='<div class="task-head"><span class="num">'+u._nr+'. uzdevums</span>'+
+       '<span class="tag solo'+u.solo+'">SOLO: '+SOLO_NOSAUKUMI[u.solo]+'</span>'+
+       '<span class="tag tip">'+TIPU_NOSAUKUMI[u.tips]+'</span>'+
+       '<span class="status" id="st-'+u.id+'" style="display:none"></span></div>';
+    if(u.tabula) h+=tableHTML();
+    h+='<div class="q" id="q-'+u.id+'">'+u.jautajums+'</div>';
+    if(u.kods) h+=codeHTML(u.kods);
+    if(mode==="izvele"){
+      order[u.id]=shuffle(u.varianti.map((_,i)=>i));
+      h+='<fieldset><legend>'+esc(stripTags(u.jautajums))+'</legend>';
+      order[u.id].forEach((vi,k)=>{
+        const inId='u'+u.id+'v'+vi;
+        h+='<label class="opt" for="'+inId+'" id="lab-'+inId+'"><input type="radio" name="u'+u.id+'" id="'+inId+'" value="'+vi+'"><span>'+String.fromCharCode(65+k)+') '+u.varianti[vi].teksts+'</span></label>';
+      });
+      h+='</fieldset>';
+    } else {
+      const inId='in-'+u.id;
+      h+='<label class="fl" for="'+inId+'">Tava atbilde:</label>';
+      if(u.vairakasRindas) h+='<textarea class="txt" id="'+inId+'" spellcheck="false" autocomplete="off"></textarea><div class="hint">Katru izvades rindu raksti jaunā rindā.</div>';
+      else h+='<input class="txt" type="text" id="'+inId+'" spellcheck="false" autocomplete="off">';
+    }
+    h+='<div class="qrow"><button type="button" class="qcheck" id="qb-'+u.id+'" data-id="'+u.id+'">Pārbaudīt atbildi</button><span class="qhint" id="hint-'+u.id+'" role="status"></span></div>';
+    h+='<div class="fb" id="fb-'+u.id+'"></div></article>';
+    box.insertAdjacentHTML("beforeend",h);
+  });
+  document.getElementById("mCount").textContent=UZDEVUMI.length;
+  document.getElementById("mMax").textContent=UZDEVUMI.length;
+  ["summary","reminders"].forEach(id=>{const e=document.getElementById(id);e.style.display="none";e.innerHTML="";});
+  document.getElementById("retryBox").style.display="none";
+  const b=document.getElementById("btnCheck"); b.disabled=false; delete b.dataset.confirm; b.parentElement.style.display="";
+  updateProgress();
+}
+
+function norm(s,u){
+  s=String(s).replace(/[‘’“”„]/g,'"').replace(/'/g,'"').trim().replace(/\s+/g," ");
+  if(u.bezAtstarpem) s=s.replace(/\s/g,"");
+  if(!u.regjutigs) s=s.toLowerCase();
+  return s;
+}
+function lines(s){return String(s).split(/\r?\n/).map(l=>l.trim()).filter(l=>l!=="");}
+function isCorrectText(ans,u){
+  if(u.vairakasRindas){
+    const a=lines(ans);
+    return u.pienemamasAtbildes.some(p=>{const b=lines(p);return a.length===b.length&&a.every((l,i)=>norm(l,u)===norm(b[i],u));});
+  }
+  return u.pienemamasAtbildes.some(p=>norm(p,u)===norm(ans,u));
+}
+
+let results = {}; // id -> "ok" | "bad" | "na"
+let answers = {}; // id -> skolēna atbilde kā teksts
+let attempt = 0;
+
+function checkOne(u, force){
+  if(results[u.id]) return;
+  const mode=answerMode(u); let state, studentHTML, correctHTML, extra="";
+  const hint=document.getElementById("hint-"+u.id);
+  if(mode==="izvele"){
+    const sel=document.querySelector('input[name="u'+u.id+'"]:checked');
+    if(!sel && !force){hint.textContent="Vispirms izvēlies atbildi."; return;}
+    const ci=u.varianti.findIndex(v=>v.pareizs);
+    document.querySelectorAll('input[name="u'+u.id+'"]').forEach(inp=>{
+      inp.disabled=true; const lab=document.getElementById("lab-"+inp.id); lab.classList.add("disabled");
+      const vi=+inp.value;
+      if(vi===ci) lab.classList.add("correct");
+      if(sel&&+sel.value===vi&&vi!==ci) lab.classList.add("wrong");
+    });
+    correctHTML=u.varianti[ci].teksts;
+    if(!sel){state="na";studentHTML="<i>Nav atbildēts</i>";}
+    else{
+      const vi=+sel.value; studentHTML=u.varianti[vi].teksts; answers[u.id]=stripTags(u.varianti[vi].teksts);
+      state=vi===ci?"ok":"bad";
+      if(state==="bad"&&u.varianti[vi].kapecNe) extra='<div class="whywrong"><span class="lbl">Kāpēc izvēlētais variants nav pareizs:</span> '+u.varianti[vi].kapecNe+'</div>';
+    }
+  } else {
+    const inp=document.getElementById("in-"+u.id); const v=inp.value;
+    if(v.trim()==="" && !force){hint.textContent="Vispirms ieraksti atbildi."; inp.focus(); return;}
+    inp.disabled=true; inp.readOnly=true;
+    const first=u.pienemamasAtbildes[0];
+    correctHTML=u.vairakasRindas?'<pre>'+esc(first)+'</pre>':'<code class="in">'+esc(first)+'</code>';
+    if(u.pienemamasAtbildes.length>1&&!u.vairakasRindas) correctHTML+=' <span class="hint">(pieņem arī: '+u.pienemamasAtbildes.slice(1).map(esc).join(", ")+')</span>';
+    if(v.trim()===""){state="na";studentHTML="<i>Nav atbildēts</i>";}
+    else{answers[u.id]=v.trim(); state=isCorrectText(v,u)?"ok":"bad"; studentHTML=u.vairakasRindas?'<pre>'+esc(v.trim())+'</pre>':'<code class="in">'+esc(v.trim())+'</code>';}
+  }
+  results[u.id]=state;
+  hint.textContent="";
+  const qb=document.getElementById("qb-"+u.id); qb.disabled=true; qb.style.display="none";
+  const card=document.getElementById("task-"+u.id); card.classList.add(state);
+  const st=document.getElementById("st-"+u.id); st.style.display=""; st.className="status "+state;
+  st.textContent=state==="ok"?"✔ Pareizi (1 p.)":state==="bad"?"✘ Nepareizi (0 p.)":"– Nav atbildēts (0 p.)";
+  const fb=document.getElementById("fb-"+u.id);
+  fb.innerHTML='<p><span class="lbl">Tava atbilde:</span> '+studentHTML+'</p>'+
+               '<p><span class="lbl">Pareizā atbilde:</span> '+correctHTML+'</p>'+extra+
+               '<div class="expl"><span class="lbl">Skaidrojums:</span> '+u.skaidrojums+'</div>';
+  fb.classList.add("show");
+  updateProgress();
+  if(!force && Object.keys(results).length===UZDEVUMI.length) finish();
+}
+
+function updateProgress(){
+  const n=Object.keys(results).length;
+  document.getElementById("progress").textContent="Pārbaudīti "+n+" no "+UZDEVUMI.length+" uzdevumiem.";
+}
+
+function finish(){
+  if(checked) return; checked=true;
+  UZDEVUMI.forEach(u=>checkOne(u,true));
+  document.getElementById("btnCheck").disabled=true;
+  showSummary(UZDEVUMI.map(u=>({u,state:results[u.id]})));
+}
+
+function showSummary(res){
+  const N=res.length, X=res.filter(r=>r.state==="ok").length, pct=Math.round(X/N*100);
+  const solo={}, tip={};
+  res.forEach(({u,state})=>{
+    solo[u.solo]=solo[u.solo]||[0,0]; solo[u.solo][1]++; if(state==="ok") solo[u.solo][0]++;
+    tip[u.tips]=tip[u.tips]||[0,0]; tip[u.tips][1]++; if(state==="ok") tip[u.tips][0]++;
+  });
+  const verdict=VERTEJUMI.find(v=>pct>=v.no).teksts;
+  let h='<h2>Kopsavilkums</h2><p class="studline">Skolēns: <b>'+esc(student().vards+' '+student().uzvards)+'</b>, klase: <b>'+esc(student().klase)+'</b></p><div class="score">'+X+' / '+N+' punkti ('+pct+'%)</div>'+
+        '<div class="bar" role="img" aria-label="Rezultāts '+pct+' procenti"><span style="width:'+pct+'%"></span></div><div class="grid2">';
+  h+='<div><h3>Pa SOLO līmeņiem</h3><table>'+[1,2,3,4].filter(k=>solo[k]).map(k=>'<tr><td>'+SOLO_NOSAUKUMI[k]+'</td><td class="r">'+solo[k][0]+'/'+solo[k][1]+'</td></tr>').join("")+'</table></div>';
+  h+='<div><h3>Pa uzdevumu tipiem</h3><table>'+["izvele","isa","kods"].filter(k=>tip[k]).map(k=>'<tr><td>'+TIPU_NOSAUKUMI[k]+'</td><td class="r">'+tip[k][0]+'/'+tip[k][1]+'</td></tr>').join("")+'</table></div></div>';
+  h+='<div class="verdict">'+verdict+'</div>';
+  h+='<button type="button" class="pdfbtn" id="btnPdf">📄 Saglabāt rezultātu PDF</button><div class="hint">Atvērtajā logā kā printeri izvēlies „Saglabāt kā PDF” (Save as PDF).</div>';
+  h+='<div id="sendBox" class="send wait" role="status"></div>';
+  const s=document.getElementById("summary"); s.innerHTML=h; s.style.display="block";
+  lastPayload=buildPayload(res,X,N,pct,solo,tip);
+  buildPrintSheet(res,X,N,pct);
+  document.getElementById("btnPdf").addEventListener("click",savePdf);
+  sendResults();
+
+  const wrong={};
+  res.filter(r=>r.state!=="ok").forEach(({u})=>{(wrong[u.apaksTema]=wrong[u.apaksTema]||[]).push(u._nr);});
+  let r='<h2>Atgādinājumi par tēmu</h2>';
+  const keys=Object.keys(wrong);
+  if(keys.length===0){
+    r+='<div class="congrats"><b>Apsveicam! Visas atbildes ir pareizas.</b><p>'+PADZILINAJUMS+'</p></div>';
+  } else {
+    keys.sort((a,b)=>Math.min(...wrong[a])-Math.min(...wrong[b])).forEach(k=>{
+      const t=APAKSTEMAS[k];
+      r+='<div class="rem"><h3>'+t.nosaukums+'</h3><p>'+t.teksts+'</p>'+(t.piemers?'<pre>'+esc(t.piemers)+'</pre>':'')+
+         '<div class="refs">Saistītie uzdevumi: '+wrong[k].sort((a,b)=>a-b).map(n=>n+'.').join(", ")+'</div></div>';
+    });
+  }
+  const rm=document.getElementById("reminders"); rm.innerHTML=r; rm.style.display="block";
+  document.getElementById("retryBox").style.display="";
+  s.scrollIntoView({behavior:"smooth",block:"start"}); s.focus({preventScroll:true});
+}
+
+document.getElementById("btnCheck").addEventListener("click",()=>{
+  const left=UZDEVUMI.length-Object.keys(results).length;
+  if(left>0 && !document.getElementById("btnCheck").dataset.confirm){
+    document.getElementById("btnCheck").dataset.confirm="1";
+    document.getElementById("progress").textContent="Vēl "+left+" uzdevumi nav pārbaudīti. Tie tiks vērtēti tā, kā ir aizpildīti (tukšie: 0 punktu). Nospied pogu vēlreiz, lai pabeigtu.";
+    return;
+  }
+  finish();
+});
+document.getElementById("tasks").addEventListener("click",e=>{
+  const b=e.target.closest(".qcheck"); if(!b) return;
+  const u=UZDEVUMI.find(x=>String(x.id)===b.dataset.id); if(u) checkOne(u,false);
+});
+document.getElementById("btnRetry").addEventListener("click",()=>{render();attempt++;window.scrollTo({top:0,behavior:"smooth"});});
+
+/* ---------- Skolēna dati un rezultātu sūtīšana skolotājai ---------- */
+function student(){
+  return {vards:document.getElementById("stVards").value.trim(),
+          uzvards:document.getElementById("stUzvards").value.trim(),
+          klase:document.getElementById("stKlase").value.trim()};
+}
+document.getElementById("btnStart").addEventListener("click",()=>{
+  const st=student(), hint=document.getElementById("studHint");
+  const miss=[]; if(!st.vards)miss.push("vārdu"); if(!st.uzvards)miss.push("uzvārdu"); if(!st.klase)miss.push("klasi");
+  if(miss.length){hint.textContent="Lūdzu, ieraksti "+miss.join(", ")+".";
+    document.getElementById(!st.vards?"stVards":!st.uzvards?"stUzvards":"stKlase").focus(); return;}
+  hint.textContent="";
+  ["stVards","stUzvards","stKlase"].forEach(id=>document.getElementById(id).readOnly=true);
+  document.getElementById("btnStart").style.display="none";
+  document.getElementById("testBody").style.display="";
+  attempt=1;
+  document.getElementById("tasks").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+let lastPayload=null;
+function buildPayload(res,X,N,pct,solo,tip){
+  const st=student(), now=new Date();
+  const p={
+    _subject:"Testa rezultāts: openpyxl | "+st.vards+" "+st.uzvards+", "+st.klase+" | "+X+"/"+N,
+    _template:"table", _captcha:"false",
+    "Vārds":st.vards, "Uzvārds":st.uzvards, "Klase":st.klase,
+    "Tests":"Bibliotēka openpyxl",
+    "Datums un laiks":now.toLocaleString("lv-LV"),
+    "Mēģinājums":String(attempt),
+    "Rezultāts":X+" / "+N+" punkti ("+pct+"%)"
+  };
+  [1,2,3,4].filter(k=>solo[k]).forEach(k=>p["SOLO: "+SOLO_NOSAUKUMI[k]]=solo[k][0]+"/"+solo[k][1]);
+  ["izvele","isa","kods"].filter(k=>tip[k]).forEach(k=>p["Tips: "+TIPU_NOSAUKUMI[k]]=tip[k][0]+"/"+tip[k][1]);
+  res.forEach(({u,state})=>{
+    const mark=state==="ok"?"✔ pareizi":state==="bad"?"✘ nepareizi":"– nav atbildēts";
+    const a=answers[u.id]!==undefined?" | atbilde: "+answers[u.id].replace(/\n/g," / "):"";
+    p[(u._nr<10?"0":"")+u._nr+". uzd. ("+SOLO_NOSAUKUMI[u.solo]+")"]=mark+a;
+  });
+  return p;
+}
+function sendBox(cls,html){const b=document.getElementById("sendBox"); if(b){b.className="send "+cls; b.innerHTML=html;}}
+function sendResults(){
+  if(!lastPayload) return;
+  sendBox("wait","⏳ Sūta rezultātus skolotājai…");
+  fetch("https://formsubmit.co/ajax/"+SKOLOTAJA_EPASTS,{
+    method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify(lastPayload)
+  }).then(r=>r.json().catch(()=>({})).then(d=>({ok:r.ok,d})))
+    .then(({ok,d})=>{
+      if(ok && String(d.success)==="true") sendBox("ok","✔ Rezultāti nosūtīti skolotājai.");
+      else throw new Error(d.message||"Serveris neapstiprināja nosūtīšanu.");
+    })
+    .catch(()=>sendBox("bad","✘ Rezultātus nosūtīt neizdevās (iespējams, nav interneta pieslēguma). Pamēģini vēlreiz vai lejupielādē rezultātu failu un iedod to skolotājai."+
+      '<br><button type="button" onclick="sendResults()">Mēģināt nosūtīt vēlreiz</button><button type="button" onclick="downloadResults()">Lejupielādēt rezultātus (.csv)</button>'));
+}
+function downloadResults(){
+  if(!lastPayload) return;
+  const rows=Object.keys(lastPayload).filter(k=>k[0]!=="_").map(k=>'"'+k.replace(/"/g,'""')+'";"'+String(lastPayload[k]).replace(/"/g,'""')+'"');
+  const blob=new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const st=student(), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=("openpyxl_"+st.klase+"_"+st.uzvards+"_"+st.vards+".csv").replace(/[\\/:*?"<>|\s]+/g,"_");
+  document.body.appendChild(a); a.click(); setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},1000);
+}
+function buildPrintSheet(res,X,N,pct){
+  const st=student(), now=new Date();
+  let h='<h1>Tests: Bibliotēka openpyxl</h1>'+
+    '<p class="who"><b>'+esc(st.vards+' '+st.uzvards)+'</b>, klase: <b>'+esc(st.klase)+'</b></p>'+
+    '<p class="sub">Datums: '+esc(now.toLocaleString("lv-LV"))+' · Mēģinājums: '+attempt+'</p>'+
+    '<table><thead><tr><th class="c">Uzdevuma Nr.</th><th>Īss apraksts</th><th class="c">Iegūtie punkti</th></tr></thead><tbody>';
+  res.slice().sort((a,b)=>a.u._nr-b.u._nr).forEach(({u,state})=>{
+    const ap=u.apraksts||stripTags(u.jautajums).slice(0,60);
+    const t=state==="na"?" (nav atbildēts)":"";
+    h+='<tr><td class="c">'+u._nr+'.</td><td>'+esc(ap)+'</td><td class="c">'+(state==="ok"?1:0)+' / 1'+t+'</td></tr>';
+  });
+  h+='</tbody><tfoot><tr><td colspan="2">Kopā</td><td class="c">'+X+' / '+N+' ('+pct+'%)</td></tr></tfoot></table>';
+  document.getElementById("printSheet").innerHTML=h;
+}
+function savePdf(){
+  const st=student(), old=document.title;
+  document.title=("openpyxl_"+st.klase+"_"+st.uzvards+"_"+st.vards).replace(/[\\/:*?"<>|\s]+/g,"_");
+  window.print();
+  setTimeout(()=>{document.title=old;},1000);
+}
+render();
+</script>
+</body>
+</html>
